@@ -1,9 +1,9 @@
 """Файл для создания базы данных
 не запускать без необходимости"""
 
-from session import engine
-from models import Base
-import models
+from database.session import engine
+from database.models import Base
+import database.models
 
 if __name__ == "__main__":
     print("Создание таблиц")
