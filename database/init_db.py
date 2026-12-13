@@ -1,0 +1,10 @@
+"""Файл для создания базы данных"""
+
+from session import engine
+from models import Base
+import models
+
+if __name__ == "__main__":
+    print("Создание таблиц")
+    Base.metadata.create_all(engine)
+    print("Таблицы созданы")
