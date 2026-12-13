@@ -2,7 +2,7 @@
 Файл для описания структуры таблиц
 
 1. users - таблица, в которой хранятся данные о пользователях
-2. games - таблица, в которой хранятся данные о завершённых партиях
+2. games - таблица, в которой хранятся данные о партиях
 """
 
 from sqlalchemy.orm import declarative_base
@@ -27,5 +27,5 @@ class Game(Base):
     result = Column(String)
     game_moves = Column(String)
     is_cheating = Column(Boolean)
-    created_at = Column(DateTime, datetime.utcnow)
+    created_at = Column(DateTime, default=datetime.utcnow)
 
