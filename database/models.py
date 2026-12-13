@@ -13,7 +13,7 @@ Base = declarative_base()
 
 class User(Base):
     __tablename__ = "users"
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, index=True)
     username = Column(String, unique=True)
     password_hash = Column(String)
     rating = Column(Integer, default=1000)
@@ -21,7 +21,7 @@ class User(Base):
 
 class Game(Base):
     __tablename__ = "games"
-    id = Column(Integer, primary_key=True)
+    id = Column(Integer, primary_key=True, index=True)
     white_player_id = Column(Integer)
     black_player_id = Column(Integer)
     result = Column(String)
