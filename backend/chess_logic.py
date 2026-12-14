@@ -3,9 +3,9 @@ import chess
 
 class ChessGame():
 
-    def __init__(self):
+    def __init__(self, fen: str = chess.STARTING_FEN):
         print("Игра началась")
-        self.board = chess.Board()
+        self.board = chess.Board(fen)
 
     def make_move(self, move: str) -> dict:
         # ход в формате e2e4
