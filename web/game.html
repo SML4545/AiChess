@@ -1,0 +1,1311 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessCore — Партия</title>
+    <style>
+        :root {
+            --bg-body: #302e2b;
+            --bg-sidebar: #262522;
+            --bg-panel: #262522;
+            --bg-card: #21201d;
+            --bg-hover: #383632;
+            --border-color: #3d3b37;
+
+            --green-primary: #81b64c;
+            --green-hover: #95cc5c;
+            --green-shadow: #457524;
+
+            --sq-light: #eeeed2;
+            --sq-dark: #769656;
+            --sq-selected: rgba(246, 246, 105, 0.78);
+            --sq-last-move: rgba(205, 210, 106, 0.65);
+
+            --text-primary: #ffffff;
+            --text-secondary: #bababa;
+            --text-muted: #8b8987;
+            --gold: #f5c542;
+            --red: #e05252;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Левое боковое меню — расширено к доске */
+        .sidebar {
+            width: clamp(230px, 18vw, 290px);
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 18px 14px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 18px;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-pawn {
+            width: 30px;
+            height: 30px;
+            background-color: var(--green-primary);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            color: #fff;
+            box-shadow: 0 3px 0 var(--green-shadow);
+        }
+
+        .logo span {
+            color: var(--green-primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            border-left: 3px solid var(--green-primary);
+        }
+
+        .nav-icon {
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+        }
+
+        .sidebar-bottom {
+            border-top: 1px solid var(--border-color);
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .user-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            background-color: var(--bg-card);
+            border-radius: 8px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background-color: var(--green-primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .user-meta {
+            overflow: hidden;
+        }
+
+        .user-meta strong {
+            display: block;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-meta span {
+            font-size: 12px;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        /* Игровое пространство */
+        .game-workspace {
+            flex: 1;
+            display: flex;
+            justify-content: space-between;
+            align-items: stretch;
+            padding: 16px 20px;
+            gap: 20px;
+            min-width: 0;
+        }
+
+        /* Центральная зона: доска по центру с аккуратным зазором от обеих плашек */
+        .board-stage {
+            flex: 1;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-width: 0;
+            padding: 0 8px;
+        }
+
+        .board-column {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            gap: 8px;
+        }
+
+        .player-strip {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 4px 2px;
+        }
+
+        .player-identity {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .p-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 17px;
+            font-weight: 800;
+        }
+
+        .p-details {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .p-name-row {
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 14.5px;
+            font-weight: 800;
+        }
+
+        .p-rating {
+            font-size: 12px;
+            font-weight: 700;
+            color: var(--text-muted);
+        }
+
+        .captured-row {
+            font-size: 14px;
+            color: var(--text-secondary);
+            min-height: 16px;
+            letter-spacing: 1px;
+        }
+
+        .turn-pill {
+            padding: 5px 11px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 800;
+            background-color: var(--bg-card);
+            color: var(--text-muted);
+            border: 1px solid var(--border-color);
+            transition: all 0.2s;
+        }
+
+        .turn-pill.active-turn {
+            background-color: var(--green-primary);
+            border-color: var(--green-primary);
+            color: #ffffff;
+        }
+
+        /* Шахматная доска 8x8 */
+        .board-frame {
+            position: relative;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
+            user-select: none;
+        }
+
+        .chess-board {
+            --sq-size: clamp(50px, calc((100vh - 132px) / 8), 86px);
+            display: grid;
+            grid-template-columns: repeat(8, var(--sq-size));
+            grid-template-rows: repeat(8, var(--sq-size));
+        }
+
+        .square {
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+        }
+
+        .square.light { background-color: var(--sq-light); }
+        .square.dark  { background-color: var(--sq-dark); }
+
+        .square.last-move::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: var(--sq-last-move);
+            pointer-events: none;
+        }
+
+        .square.selected::before {
+            content: "";
+            position: absolute;
+            inset: 0;
+            background-color: var(--sq-selected);
+            pointer-events: none;
+        }
+
+        /* Маркеры доступных ходов */
+        .square.legal-dot::after {
+            content: "";
+            width: 28%;
+            height: 28%;
+            border-radius: 50%;
+            background-color: rgba(0, 0, 0, 0.22);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        .square.legal-capture::after {
+            content: "";
+            position: absolute;
+            inset: 6%;
+            border-radius: 50%;
+            border: 5px solid rgba(0, 0, 0, 0.22);
+            z-index: 2;
+            pointer-events: none;
+        }
+
+        /* Координаты на краях доски */
+        .coord-rank {
+            position: absolute;
+            top: 3px;
+            left: 5px;
+            font-size: 11px;
+            font-weight: 800;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .coord-file {
+            position: absolute;
+            bottom: 2px;
+            right: 5px;
+            font-size: 11px;
+            font-weight: 800;
+            pointer-events: none;
+            z-index: 3;
+        }
+
+        .square.light .coord-rank,
+        .square.light .coord-file {
+            color: var(--sq-dark);
+        }
+
+        .square.dark .coord-rank,
+        .square.dark .coord-file {
+            color: var(--sq-light);
+        }
+
+        /* Шахматные фигуры */
+        .piece {
+            position: relative;
+            z-index: 4;
+            font-size: calc(var(--sq-size) * 0.72);
+            line-height: 1;
+            transition: transform 0.08s ease;
+        }
+
+        .square:hover .piece {
+            transform: scale(1.05);
+        }
+
+        .piece.white {
+            color: #ffffff;
+            text-shadow: 0 2px 3px rgba(0, 0, 0, 0.65), 0 0 1px #000;
+        }
+
+        .piece.black {
+            color: #1c1b19;
+            text-shadow: 0 1px 1px rgba(255, 255, 255, 0.25);
+        }
+
+        /* Оверлей окончания партии поверх доски */
+        .game-over-overlay {
+            position: absolute;
+            inset: 0;
+            background: rgba(24, 23, 21, 0.84);
+            backdrop-filter: blur(3px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            z-index: 20;
+            padding: 20px;
+        }
+
+        .game-over-overlay.visible {
+            display: flex;
+        }
+
+        .result-modal {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            border-radius: 10px;
+            padding: 26px 28px;
+            text-align: center;
+            max-width: 340px;
+            width: 100%;
+            box-shadow: 0 14px 36px rgba(0, 0, 0, 0.55);
+        }
+
+        .result-modal h2 {
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 6px;
+        }
+
+        .result-modal p {
+            font-size: 14px;
+            color: var(--text-secondary);
+            margin-bottom: 20px;
+        }
+
+        .modal-actions {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        /* Правая панель партии — расширена ближе к доске, оставляя комфортный зазор */
+        .game-panel {
+            width: clamp(390px, 28vw, 480px);
+            flex-shrink: 0;
+            background-color: var(--bg-panel);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 32px);
+            overflow: hidden;
+        }
+
+        .panel-top {
+            padding: 16px 20px;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .mode-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 7px;
+            font-size: 15px;
+            font-weight: 800;
+        }
+
+        .conn-status {
+            font-size: 11.5px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+            background-color: rgba(129, 182, 76, 0.18);
+            color: var(--green-hover);
+        }
+
+        .conn-status.offline {
+            background-color: rgba(245, 197, 66, 0.16);
+            color: var(--gold);
+        }
+
+        /* Плашка приглашения друга */
+        .invite-box {
+            display: none;
+            padding: 12px 18px;
+            background-color: #2b3324;
+            border-bottom: 1px solid #3f522f;
+            gap: 10px;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .invite-box.visible {
+            display: flex;
+        }
+
+        .invite-code {
+            font-size: 12.5px;
+            color: var(--text-secondary);
+        }
+
+        .invite-code strong {
+            color: #fff;
+            font-family: monospace;
+            font-size: 14px;
+        }
+
+        .btn-copy {
+            background-color: var(--green-primary);
+            border: none;
+            color: #fff;
+            padding: 6px 11px;
+            border-radius: 5px;
+            font-size: 12px;
+            font-weight: 800;
+            cursor: pointer;
+        }
+
+        /* Лента ходов партии */
+        .moves-header {
+            display: grid;
+            grid-template-columns: 52px 1fr 1fr;
+            padding: 10px 20px;
+            background-color: #23221f;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 11px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: var(--text-muted);
+        }
+
+        .moves-list {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 3px;
+        }
+
+        .moves-list::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .moves-list::-webkit-scrollbar-track {
+            background: var(--bg-card);
+        }
+
+        .moves-list::-webkit-scrollbar-thumb {
+            background: #45433e;
+            border-radius: 4px;
+        }
+
+        .move-row {
+            display: grid;
+            grid-template-columns: 52px 1fr 1fr;
+            padding: 7px 8px;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 700;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .move-row:nth-child(odd) {
+            background-color: rgba(255, 255, 255, 0.02);
+        }
+
+        .move-num {
+            color: var(--text-muted);
+        }
+
+        .move-cell {
+            color: var(--text-primary);
+        }
+
+        .move-cell.latest {
+            color: var(--green-hover);
+        }
+
+        .empty-moves {
+            margin: auto;
+            text-align: center;
+            color: var(--text-muted);
+            font-size: 13.5px;
+            padding: 20px;
+        }
+
+        /* Блок статуса */
+        .status-bar {
+            padding: 10px 20px;
+            background-color: #23221f;
+            border-top: 1px solid var(--border-color);
+            font-size: 13px;
+            color: var(--text-secondary);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .error-toast {
+            color: #ff8a8a;
+            font-weight: 700;
+        }
+
+        /* Нижние кнопки управления */
+        .controls-footer {
+            padding: 16px 20px 14px;
+            background-color: var(--bg-card);
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+        }
+
+        .control-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+        }
+
+        .btn-sec {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 11px 12px;
+            border-radius: 7px;
+            font-size: 13.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+        }
+
+        .btn-sec:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .sub-actions {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-top: 4px;
+        }
+
+        .btn-quiet {
+            background: transparent;
+            border: none;
+            color: var(--text-muted);
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: color 0.15s;
+        }
+
+        .btn-quiet:hover {
+            color: var(--text-secondary);
+            text-decoration: underline;
+        }
+
+        .btn-resign-quiet {
+            background: transparent;
+            border: none;
+            color: #6e6c69;
+            font-size: 11.5px;
+            font-weight: 600;
+            cursor: pointer;
+            padding: 4px 6px;
+            border-radius: 4px;
+            transition: color 0.15s;
+        }
+
+        .btn-resign-quiet:hover {
+            color: #b87c7c;
+        }
+
+        .btn-green {
+            width: 100%;
+            background-color: var(--green-primary);
+            color: #fff;
+            border: none;
+            padding: 13px;
+            font-size: 16px;
+            font-weight: 800;
+            border-radius: 7px;
+            cursor: pointer;
+            box-shadow: 0 4px 0 var(--green-shadow);
+        }
+
+        .btn-green:hover {
+            background-color: var(--green-hover);
+        }
+
+        /* Модальное окно превращения пешки */
+        .promo-bar {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background-color: var(--bg-panel);
+            border: 2px solid var(--green-primary);
+            border-radius: 10px;
+            padding: 14px;
+            display: none;
+            gap: 10px;
+            z-index: 30;
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.7);
+        }
+
+        .promo-bar.visible {
+            display: flex;
+        }
+
+        .promo-btn {
+            width: 58px;
+            height: 58px;
+            background-color: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            font-size: 38px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .promo-btn:hover {
+            background-color: var(--bg-hover);
+            border-color: var(--green-primary);
+        }
+
+        @media (max-width: 1140px) {
+            .game-workspace {
+                flex-direction: column;
+                align-items: stretch;
+            }
+            .chess-board {
+                --sq-size: min(68px, 11vw);
+            }
+            .game-panel {
+                width: 100%;
+                height: 380px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: static;
+                flex-direction: row;
+                align-items: center;
+                padding: 10px 16px;
+            }
+            .logo { padding: 0; }
+            .nav-menu { display: none; }
+            .sidebar-bottom { border: none; padding: 0; }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div>
+            <a href="menu.html" class="logo">
+                <div class="logo-pawn">♞</div>
+                Chess<span>Core</span>
+            </a>
+
+            <nav class="nav-menu">
+                <button type="button" class="nav-item" onclick="window.location.href='menu.html'">
+                    <span class="nav-icon">🏠</span>
+                    <span>В меню</span>
+                </button>
+                <button type="button" class="nav-item active">
+                    <span class="nav-icon">♟</span>
+                    <span>Текущая партия</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="user-box">
+                <div class="user-avatar" id="side-avatar">U</div>
+                <div class="user-meta">
+                    <strong id="side-username">Игрок</strong>
+                    <span id="side-rating">★ 1000</span>
+                </div>
+            </div>
+        </div>
+    </aside>
+
+    <main class="game-workspace">
+        <!-- ЦЕНТРАЛЬНАЯ ЗОНА: ДОСКА ПО ЦЕНТРУ С ЗАЗОРОМ -->
+        <div class="board-stage">
+            <section class="board-column">
+                <!-- Верхний игрок (соперник) -->
+                <div class="player-strip">
+                    <div class="player-identity">
+                        <div class="p-avatar" id="top-avatar">🤖</div>
+                        <div class="p-details">
+                            <div class="p-name-row">
+                                <span id="top-name">Соперник</span>
+                                <span class="p-rating" id="top-rating">(1000)</span>
+                            </div>
+                            <div class="captured-row" id="top-captured"></div>
+                        </div>
+                    </div>
+                    <div class="turn-pill" id="top-turn">Ожидание</div>
+                </div>
+
+                <!-- Сама шахматная доска -->
+                <div class="board-frame">
+                    <div class="chess-board" id="chess-board"></div>
+
+                    <!-- Выбор фигуры при превращении пешки -->
+                    <div class="promo-bar" id="promo-bar">
+                        <button type="button" class="promo-btn" onclick="confirmPromotion('q')">♕</button>
+                        <button type="button" class="promo-btn" onclick="confirmPromotion('r')">♖</button>
+                        <button type="button" class="promo-btn" onclick="confirmPromotion('b')">♗</button>
+                        <button type="button" class="promo-btn" onclick="confirmPromotion('n')">♘</button>
+                    </div>
+
+                    <!-- Экран завершения партии -->
+                    <div class="game-over-overlay" id="game-over-overlay">
+                        <div class="result-modal">
+                            <h2 id="modal-title">Партия завершена</h2>
+                            <p id="modal-subtitle">Результат записан в историю</p>
+                            <div class="modal-actions">
+                                <button type="button" class="btn-green" onclick="resetBoard()">Новая партия</button>
+                                <button type="button" class="btn-sec" onclick="window.location.href='menu.html'">Вернуться в меню</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Нижний игрок (вы) -->
+                <div class="player-strip">
+                    <div class="player-identity">
+                        <div class="p-avatar" id="bottom-avatar" style="background: var(--green-primary); color: #fff;">U</div>
+                        <div class="p-details">
+                            <div class="p-name-row">
+                                <span id="bottom-name">Вы</span>
+                                <span class="p-rating" id="bottom-rating">(1000)</span>
+                            </div>
+                            <div class="captured-row" id="bottom-captured"></div>
+                        </div>
+                    </div>
+                    <div class="turn-pill active-turn" id="bottom-turn">Ваш ход</div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ПРАВАЯ ПАНЕЛЬ: ЗАПИСЬ ХОДОВ И КНОПКИ -->
+        <aside class="game-panel">
+            <div class="panel-top">
+                <div class="mode-badge" id="mode-label">⚡ Игра онлайн</div>
+                <span class="conn-status offline" id="server-status">Локальный режим</span>
+            </div>
+
+            <!-- Плашка кода комнаты для режима «Игра с другом» -->
+            <div class="invite-box" id="invite-box">
+                <div class="invite-code">Код комнаты: <strong id="room-code">#CC-4821</strong></div>
+                <button type="button" class="btn-copy" onclick="copyRoomCode()">Копировать</button>
+            </div>
+
+            <div class="moves-header">
+                <div>#</div>
+                <div>Белые</div>
+                <div>Чёрные</div>
+            </div>
+
+            <div class="moves-list" id="moves-list">
+                <div class="empty-moves">Сделайте первый ход на доске (формат UCI, например e2e4)</div>
+            </div>
+
+            <div class="status-bar">
+                <span id="status-text">Ход белых</span>
+                <span class="error-toast" id="error-text"></span>
+            </div>
+
+            <div class="controls-footer">
+                <div class="control-row">
+                    <button type="button" class="btn-sec" onclick="flipBoard()">🔄 Перевернуть</button>
+                    <button type="button" class="btn-sec" onclick="offerDraw()">🤝 Ничья</button>
+                </div>
+                <div class="sub-actions">
+                    <button type="button" class="btn-quiet" onclick="window.location.href='menu.html'">← Вернуться в меню</button>
+                    <button type="button" class="btn-resign-quiet" onclick="resignGame()">Сдаться</button>
+                </div>
+            </div>
+        </aside>
+    </main>
+
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        const userId = localStorage.getItem("user_id");
+        const username = localStorage.getItem("username");
+
+        if (!userId || !username) {
+            window.location.href = "login.html";
+        }
+
+        const gameMode = localStorage.getItem("game_mode") || "pvp";
+        const initialPlayerColor = localStorage.getItem("player_color") || "white";
+
+        const chess = new Chess();
+        let boardOrientation = initialPlayerColor;
+        let selectedSquare = null;
+        let legalTargets = [];
+        let lastMove = null;
+        let uciHistory = [];
+        let pendingPromotion = null;
+        let gameFinished = false;
+        let backendConnected = false;
+
+        const PIECE_SYMBOLS = {
+            w: { k: "♔", q: "♕", r: "♖", b: "♗", n: "♘", p: "♙" },
+            b: { k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" }
+        };
+
+        const MODE_TITLES = {
+            pvp: "⚡ Игра онлайн",
+            friend: "🤝 Игра с другом",
+            local: "👥 Два игрока",
+            bot: "🤖 Игра с ботом"
+        };
+
+        function initPage() {
+            document.getElementById("side-avatar").textContent = username.charAt(0).toUpperCase();
+            document.getElementById("side-username").textContent = username;
+            document.getElementById("mode-label").textContent = MODE_TITLES[gameMode] || "♟ Партия";
+
+            if (gameMode === "friend") {
+                document.getElementById("invite-box").classList.add("visible");
+                const randomCode = "#CC-" + Math.floor(1000 + Math.random() * 9000);
+                document.getElementById("room-code").textContent = randomCode;
+            }
+
+            setupPlayersUI();
+            renderBoard();
+            checkBackendConnection();
+
+            if (gameMode === "bot" && initialPlayerColor === "black") {
+                setTimeout(makeBotMove, 500);
+            }
+        }
+
+        function setupPlayersUI() {
+            const topName = document.getElementById("top-name");
+            const topAvatar = document.getElementById("top-avatar");
+            const topRating = document.getElementById("top-rating");
+
+            const bottomName = document.getElementById("bottom-name");
+            const bottomAvatar = document.getElementById("bottom-avatar");
+
+            bottomName.textContent = username;
+            bottomAvatar.textContent = username.charAt(0).toUpperCase();
+
+            if (gameMode === "bot") {
+                topName.textContent = "ChessCore Bot";
+                topAvatar.textContent = "🤖";
+                topRating.textContent = "(Бот)";
+            } else if (gameMode === "local") {
+                topName.textContent = "Игрок 2";
+                topAvatar.textContent = "👥";
+                topRating.textContent = "(Локально)";
+            } else if (gameMode === "friend") {
+                topName.textContent = "Ожидание друга...";
+                topAvatar.textContent = "🤝";
+                topRating.textContent = "";
+            } else {
+                topName.textContent = "Соперник";
+                topAvatar.textContent = "⚡";
+                topRating.textContent = "(1000)";
+            }
+        }
+
+        async function checkBackendConnection() {
+            try {
+                const res = await fetch(`${API_URL}/game/state`);
+                if (res.ok) {
+                    backendConnected = true;
+                    const badge = document.getElementById("server-status");
+                    badge.textContent = "FastAPI подключён";
+                    badge.classList.remove("offline");
+                }
+            } catch (e) {
+                backendConnected = false;
+            }
+        }
+
+        function renderBoard() {
+            const boardEl = document.getElementById("chess-board");
+            boardEl.innerHTML = "";
+
+            const files = ["a", "b", "c", "d", "e", "f", "g", "h"];
+            const ranks = ["8", "7", "6", "5", "4", "3", "2", "1"];
+
+            const displayRanks = boardOrientation === "white" ? ranks : [...ranks].reverse();
+            const displayFiles = boardOrientation === "white" ? files : [...files].reverse();
+
+            displayRanks.forEach((rank, rIdx) => {
+                displayFiles.forEach((file, fIdx) => {
+                    const sqName = file + rank;
+                    const fileIndex = files.indexOf(file);
+                    const rankIndex = ranks.indexOf(rank);
+                    const isLight = (fileIndex + rankIndex) % 2 === 0;
+
+                    const sqEl = document.createElement("div");
+                    sqEl.className = `square ${isLight ? "light" : "dark"}`;
+                    sqEl.dataset.square = sqName;
+
+                    if (selectedSquare === sqName) {
+                        sqEl.classList.add("selected");
+                    }
+                    if (lastMove && (lastMove.from === sqName || lastMove.to === sqName)) {
+                        sqEl.classList.add("last-move");
+                    }
+
+                    const targetMove = legalTargets.find(m => m.to === sqName);
+                    if (targetMove) {
+                        sqEl.classList.add(targetMove.captured ? "legal-capture" : "legal-dot");
+                    }
+
+                    if (fIdx === 0) {
+                        const rankLabel = document.createElement("span");
+                        rankLabel.className = "coord-rank";
+                        rankLabel.textContent = rank;
+                        sqEl.appendChild(rankLabel);
+                    }
+                    if (rIdx === 7) {
+                        const fileLabel = document.createElement("span");
+                        fileLabel.className = "coord-file";
+                        fileLabel.textContent = file;
+                        sqEl.appendChild(fileLabel);
+                    }
+
+                    const piece = chess.get(sqName);
+                    if (piece) {
+                        const pieceEl = document.createElement("span");
+                        pieceEl.className = `piece ${piece.color === "w" ? "white" : "black"}`;
+                        pieceEl.textContent = PIECE_SYMBOLS[piece.color][piece.type];
+                        sqEl.appendChild(pieceEl);
+                    }
+
+                    sqEl.addEventListener("click", () => handleSquareClick(sqName));
+                    boardEl.appendChild(sqEl);
+                });
+            });
+
+            updateTurnIndicators();
+        }
+
+        function handleSquareClick(sqName) {
+            if (gameFinished || pendingPromotion) return;
+
+            document.getElementById("error-text").textContent = "";
+            const turnColor = chess.turn() === "w" ? "white" : "black";
+
+            if (gameMode === "bot" && turnColor !== initialPlayerColor) {
+                return;
+            }
+
+            const chosenMove = legalTargets.find(m => m.to === sqName);
+            if (selectedSquare && chosenMove) {
+                if (chosenMove.flags.includes("p")) {
+                    pendingPromotion = { from: selectedSquare, to: sqName };
+                    document.getElementById("promo-bar").classList.add("visible");
+                    return;
+                }
+                executeMove(selectedSquare, sqName);
+                return;
+            }
+
+            const piece = chess.get(sqName);
+            if (piece && piece.color === chess.turn()) {
+                selectedSquare = sqName;
+                legalTargets = chess.moves({ square: sqName, verbose: true });
+            } else {
+                selectedSquare = null;
+                legalTargets = [];
+            }
+
+            renderBoard();
+        }
+
+        function confirmPromotion(promoPiece) {
+            if (!pendingPromotion) return;
+            const { from, to } = pendingPromotion;
+            pendingPromotion = null;
+            document.getElementById("promo-bar").classList.remove("visible");
+            executeMove(from, to, promoPiece);
+        }
+
+        async function executeMove(from, to, promotion = undefined) {
+            const moveObj = chess.move({ from, to, promotion });
+            if (!moveObj) return;
+
+            const uciMove = from + to + (promotion || "");
+            uciHistory.push(uciMove);
+            lastMove = { from, to };
+            selectedSquare = null;
+            legalTargets = [];
+
+            renderBoard();
+            renderMovesHistory();
+            checkGameOver();
+
+            await syncMoveWithBackend(uciMove);
+
+            if (!gameFinished && gameMode === "bot") {
+                const currentTurn = chess.turn() === "w" ? "white" : "black";
+                if (currentTurn !== initialPlayerColor) {
+                    setTimeout(makeBotMove, 400);
+                }
+            }
+        }
+
+        async function syncMoveWithBackend(uciMove) {
+            try {
+                const response = await fetch(`${API_URL}/game/move`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        user_id: Number(userId),
+                        move: uciMove,
+                        fen: chess.fen(),
+                        mode: gameMode
+                    })
+                });
+
+                if (response.ok) {
+                    backendConnected = true;
+                    const badge = document.getElementById("server-status");
+                    badge.textContent = "FastAPI подключён";
+                    badge.classList.remove("offline");
+                }
+            } catch (err) {
+                // Игнорируем, пока роут не подключён
+            }
+        }
+
+        function makeBotMove() {
+            if (gameFinished) return;
+            const moves = chess.moves({ verbose: true });
+            if (!moves.length) return;
+
+            const captures = moves.filter(m => m.captured);
+            const pool = captures.length ? captures : moves;
+            const pick = pool[Math.floor(Math.random() * pool.length)];
+
+            executeMove(pick.from, pick.to, pick.promotion);
+        }
+
+        function renderMovesHistory() {
+            const listEl = document.getElementById("moves-list");
+            const history = chess.history();
+
+            if (!history.length) {
+                listEl.innerHTML = `<div class="empty-moves">Сделайте первый ход на доске</div>`;
+                return;
+            }
+
+            let rowsHTML = "";
+            for (let i = 0; i < history.length; i += 2) {
+                const moveNum = Math.floor(i / 2) + 1;
+                const whiteMove = history[i] || "";
+                const blackMove = history[i + 1] || "";
+                const isWhiteLatest = i === history.length - 1;
+                const isBlackLatest = i + 1 === history.length - 1;
+
+                rowsHTML += `
+                    <div class="move-row">
+                        <span class="move-num">${moveNum}.</span>
+                        <span class="move-cell ${isWhiteLatest ? "latest" : ""}">${whiteMove}</span>
+                        <span class="move-cell ${isBlackLatest ? "latest" : ""}">${blackMove}</span>
+                    </div>
+                `;
+            }
+
+            listEl.innerHTML = rowsHTML;
+            listEl.scrollTop = listEl.scrollHeight;
+        }
+
+        function updateTurnIndicators() {
+            const turn = chess.turn() === "w" ? "white" : "black";
+            const statusText = document.getElementById("status-text");
+            const topTurn = document.getElementById("top-turn");
+            const bottomTurn = document.getElementById("bottom-turn");
+
+            if (gameFinished) return;
+
+            const isCheck = chess.in_check() ? " • Шах!" : "";
+            statusText.textContent = (turn === "white" ? "Ход белых" : "Ход чёрных") + isCheck;
+
+            const isBottomTurn = turn === boardOrientation;
+            bottomTurn.textContent = isBottomTurn ? "Ваш ход" : "Ожидание";
+            topTurn.textContent = isBottomTurn ? "Ожидание" : "Ход соперника";
+
+            bottomTurn.classList.toggle("active-turn", isBottomTurn);
+            topTurn.classList.toggle("active-turn", !isBottomTurn);
+        }
+
+        function checkGameOver() {
+            if (!chess.game_over()) return;
+
+            gameFinished = true;
+            let title = "Ничья";
+            let subtitle = "Партия завершилась вничью";
+            let resultForUser = "draw";
+
+            if (chess.in_checkmate()) {
+                const winnerColor = chess.turn() === "w" ? "black" : "white";
+                const userWon = winnerColor === initialPlayerColor;
+                title = userWon ? "Победа!" : "Поражение";
+                subtitle = winnerColor === "white" ? "Мат! Белые победили." : "Мат! Чёрные победили.";
+                resultForUser = userWon ? "win" : "loss";
+            } else if (chess.in_stalemate()) {
+                subtitle = "Пат на доске.";
+            } else if (chess.in_threefold_repetition()) {
+                subtitle = "Троекратное повторение позиции.";
+            } else if (chess.insufficient_material()) {
+                subtitle = "Недостаточно фигур для мата.";
+            }
+
+            showResultModal(title, subtitle, resultForUser);
+        }
+
+        function resignGame() {
+            if (gameFinished) return;
+            gameFinished = true;
+            showResultModal("Вы сдались", "Победа присуждена сопернику", "loss");
+        }
+
+        function offerDraw() {
+            if (gameFinished) return;
+            gameFinished = true;
+            showResultModal("Ничья", "Партия завершена по соглашению сторон", "draw");
+        }
+
+        async function showResultModal(title, subtitle, resultForUser) {
+            document.getElementById("modal-title").textContent = title;
+            document.getElementById("modal-subtitle").textContent = subtitle;
+            document.getElementById("status-text").textContent = title;
+            document.getElementById("game-over-overlay").classList.add("visible");
+
+            try {
+                await fetch(`${API_URL}/game/finish`, {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        user_id: Number(userId),
+                        player_color: initialPlayerColor,
+                        result: resultForUser,
+                        game_moves: uciHistory.join(" "),
+                        mode: gameMode
+                    })
+                });
+            } catch (err) {
+                // Игнорируем, пока эндпоинт не создан
+            }
+        }
+
+        function resetBoard() {
+            chess.reset();
+            selectedSquare = null;
+            legalTargets = [];
+            lastMove = null;
+            uciHistory = [];
+            gameFinished = false;
+            document.getElementById("game-over-overlay").classList.remove("visible");
+            renderBoard();
+            renderMovesHistory();
+
+            if (gameMode === "bot" && initialPlayerColor === "black") {
+                setTimeout(makeBotMove, 400);
+            }
+        }
+
+        function flipBoard() {
+            boardOrientation = boardOrientation === "white" ? "black" : "white";
+            renderBoard();
+        }
+
+        function copyRoomCode() {
+            const code = document.getElementById("room-code").textContent;
+            navigator.clipboard.writeText(code);
+            const btn = document.querySelector(".btn-copy");
+            btn.textContent = "Скопировано!";
+            setTimeout(() => { btn.textContent = "Копировать"; }, 1500);
+        }
+
+        initPage();
+    </script>
+</body>
+</html>

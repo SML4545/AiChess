@@ -43,6 +43,7 @@ def register(data: AuthValidator):
 # Принимает запросы на логин
 # принимает json строку с username, password
 # отдаёт user_id, username
+
 @app.post("/login")
 def login(data: AuthValidator):
     user = db_service.get_user(data.username, data.password)

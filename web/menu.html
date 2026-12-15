@@ -1,0 +1,961 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ChessCore — Играть</title>
+    <style>
+        :root {
+            --bg-body: #302e2b;
+            --bg-sidebar: #262522;
+            --bg-panel: #262522;
+            --bg-card: #21201d;
+            --bg-hover: #383632;
+            --border-color: #3d3b37;
+
+            --green-primary: #81b64c;
+            --green-hover: #95cc5c;
+            --green-shadow: #457524;
+
+            --text-primary: #ffffff;
+            --text-secondary: #bababa;
+            --text-muted: #8b8987;
+            --gold: #f5c542;
+            --red: #e05252;
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+            background-color: var(--bg-body);
+            color: var(--text-primary);
+            min-height: 100vh;
+            display: flex;
+        }
+
+        /* Левое боковое меню в стиле Chess.com */
+        .sidebar {
+            width: 210px;
+            background-color: var(--bg-sidebar);
+            border-right: 1px solid var(--border-color);
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            padding: 16px 12px;
+            flex-shrink: 0;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+
+        .logo {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 6px 10px 18px;
+            font-size: 22px;
+            font-weight: 800;
+            color: var(--text-primary);
+            text-decoration: none;
+            letter-spacing: -0.5px;
+        }
+
+        .logo-pawn {
+            width: 30px;
+            height: 30px;
+            background-color: var(--green-primary);
+            border-radius: 6px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 19px;
+            color: #fff;
+            box-shadow: 0 3px 0 var(--green-shadow);
+        }
+
+        .logo span {
+            color: var(--green-primary);
+        }
+
+        .nav-menu {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 11px 12px;
+            border-radius: 6px;
+            color: var(--text-secondary);
+            text-decoration: none;
+            font-size: 15px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: background-color 0.15s, color 0.15s;
+            border: none;
+            background: transparent;
+            width: 100%;
+            text-align: left;
+        }
+
+        .nav-item:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .nav-item.active {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+            border-left: 3px solid var(--green-primary);
+        }
+
+        .nav-icon {
+            font-size: 18px;
+            width: 22px;
+            text-align: center;
+        }
+
+        .sidebar-bottom {
+            border-top: 1px solid var(--border-color);
+            padding-top: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .user-box {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            background-color: var(--bg-card);
+            border-radius: 8px;
+        }
+
+        .user-avatar {
+            width: 34px;
+            height: 34px;
+            border-radius: 6px;
+            background-color: var(--green-primary);
+            color: #fff;
+            font-weight: 800;
+            font-size: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            flex-shrink: 0;
+        }
+
+        .user-meta {
+            overflow: hidden;
+        }
+
+        .user-meta strong {
+            display: block;
+            font-size: 14px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .user-meta span {
+            font-size: 12px;
+            color: var(--gold);
+            font-weight: 700;
+        }
+
+        .btn-logout {
+            width: 100%;
+            padding: 9px;
+            background-color: transparent;
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            color: var(--text-secondary);
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .btn-logout:hover {
+            background-color: rgba(224, 82, 82, 0.15);
+            border-color: var(--red);
+            color: #ff9999;
+        }
+
+        /* Основной контент: прижат влево без лишнего зазора от сайдбара */
+        .main-area {
+            flex: 1;
+            display: flex;
+            justify-content: flex-start;
+            align-items: flex-start;
+            padding: 24px 28px;
+            gap: 24px;
+            width: 100%;
+        }
+
+        .center-stack {
+            flex: 1;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        /* Верхняя плашка статистики */
+        .stats-banner {
+            background-color: var(--bg-panel);
+            border-radius: 8px;
+            padding: 16px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 14px;
+            text-align: center;
+        }
+
+        .q-stat {
+            background-color: var(--bg-card);
+            padding: 16px 12px;
+            border-radius: 6px;
+        }
+
+        .q-stat strong {
+            display: block;
+            font-size: 24px;
+            font-weight: 800;
+            margin-bottom: 3px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .q-stat small {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            font-weight: 600;
+        }
+
+        /* Нижняя карточка: увеличенная лента истории партий с прокруткой */
+        .history-column {
+            background-color: var(--bg-panel);
+            border-radius: 8px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            height: calc(100vh - 178px);
+            min-height: 460px;
+            overflow: hidden;
+        }
+
+        .history-header {
+            padding: 16px 20px;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .history-title-group {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .history-title-group h1 {
+            font-size: 17.5px;
+            font-weight: 800;
+        }
+
+        .games-badge {
+            background-color: var(--bg-hover);
+            color: var(--text-secondary);
+            font-size: 12px;
+            font-weight: 700;
+            padding: 3px 9px;
+            border-radius: 999px;
+        }
+
+        .filter-pills {
+            display: flex;
+            gap: 6px;
+        }
+
+        .filter-pill {
+            background-color: var(--bg-panel);
+            border: 1px solid var(--border-color);
+            color: var(--text-secondary);
+            padding: 5px 11px;
+            border-radius: 5px;
+            font-size: 12.5px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .filter-pill:hover {
+            background-color: var(--bg-hover);
+            color: var(--text-primary);
+        }
+
+        .filter-pill.active {
+            background-color: var(--green-primary);
+            border-color: var(--green-primary);
+            color: #fff;
+        }
+
+        .table-head {
+            display: grid;
+            grid-template-columns: 1.6fr 0.9fr 0.85fr 1fr;
+            padding: 11px 20px;
+            background-color: #23221f;
+            border-bottom: 1px solid var(--border-color);
+            font-size: 11.5px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+            color: var(--text-muted);
+        }
+
+        .history-scroll {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .history-scroll::-webkit-scrollbar {
+            width: 7px;
+        }
+
+        .history-scroll::-webkit-scrollbar-track {
+            background: var(--bg-card);
+        }
+
+        .history-scroll::-webkit-scrollbar-thumb {
+            background: #45433e;
+            border-radius: 4px;
+        }
+
+        .history-scroll::-webkit-scrollbar-thumb:hover {
+            background: #5a5751;
+        }
+
+        .match-card {
+            display: grid;
+            grid-template-columns: 1.6fr 0.9fr 0.85fr 1fr;
+            align-items: center;
+            background-color: var(--bg-card);
+            border: 1px solid transparent;
+            border-radius: 6px;
+            padding: 12px 14px;
+            transition: background-color 0.15s, border-color 0.15s;
+        }
+
+        .match-card:hover {
+            background-color: var(--bg-hover);
+            border-color: var(--border-color);
+        }
+
+        .match-players {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+            min-width: 0;
+        }
+
+        .player-line {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13.5px;
+            font-weight: 700;
+        }
+
+        .piece-dot {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        .piece-dot.white {
+            background-color: #eeeed2;
+            border: 1px solid #999;
+        }
+
+        .piece-dot.black {
+            background-color: #181715;
+            border: 1px solid #666;
+        }
+
+        .player-line span {
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .res-badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 5px 10px;
+            border-radius: 5px;
+            font-size: 12.5px;
+            font-weight: 800;
+            width: fit-content;
+        }
+
+        .res-win  { background-color: rgba(129, 182, 76, 0.2); color: var(--green-hover); }
+        .res-loss { background-color: rgba(224, 82, 82, 0.2); color: #ff8a8a; }
+        .res-draw { background-color: rgba(186, 186, 186, 0.15); color: var(--text-secondary); }
+
+        .ml-status {
+            font-size: 12.5px;
+            font-weight: 700;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .ml-clean { color: var(--green-primary); }
+        .ml-flag  { color: var(--red); }
+
+        .match-date {
+            font-size: 12.5px;
+            color: var(--text-muted);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .empty-state {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            text-align: center;
+            padding: 28px 20px;
+            color: var(--text-secondary);
+        }
+
+        .empty-icon {
+            font-size: 42px;
+            margin-bottom: 10px;
+            opacity: 0.7;
+        }
+
+        .empty-state h3 {
+            font-size: 16.5px;
+            color: var(--text-primary);
+            margin-bottom: 5px;
+        }
+
+        .empty-state p {
+            font-size: 13px;
+            color: var(--text-muted);
+            max-width: 340px;
+        }
+
+        /* Правая панель запуска новой партии */
+        .right-panel {
+            width: 470px;
+            flex-shrink: 0;
+            background-color: var(--bg-panel);
+            border-radius: 8px;
+            overflow: hidden;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+            display: flex;
+            flex-direction: column;
+            min-height: calc(100vh - 48px);
+        }
+
+        .panel-header {
+            padding: 20px 24px;
+            background-color: var(--bg-card);
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .panel-header h2 {
+            font-size: 19px;
+            font-weight: 800;
+        }
+
+        .panel-header span {
+            font-size: 12.5px;
+            font-weight: 700;
+            color: var(--green-primary);
+        }
+
+        .panel-content {
+            padding: 22px 24px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+            gap: 20px;
+        }
+
+        /* Укрупнённые карточки выбора режима */
+        .play-option-list {
+            display: flex;
+            flex-direction: column;
+            gap: 13px;
+        }
+
+        .play-option {
+            display: flex;
+            align-items: center;
+            gap: 18px;
+            background-color: var(--bg-card);
+            border: 2px solid transparent;
+            border-radius: 10px;
+            padding: 19px 20px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+
+        .play-option:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .play-option.selected {
+            border-color: var(--green-primary);
+            background-color: #2b3324;
+        }
+
+        .option-icon {
+            width: 52px;
+            height: 52px;
+            border-radius: 10px;
+            background-color: #32302c;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 26px;
+            flex-shrink: 0;
+        }
+
+        .option-text strong {
+            display: block;
+            font-size: 18px;
+            font-weight: 800;
+            margin-bottom: 3px;
+        }
+
+        .option-text span {
+            font-size: 13.5px;
+            color: var(--text-secondary);
+            line-height: 1.4;
+        }
+
+        .panel-bottom-controls {
+            display: flex;
+            flex-direction: column;
+            gap: 18px;
+        }
+
+        .color-row-label {
+            display: block;
+            font-size: 13px;
+            font-weight: 700;
+            color: var(--text-secondary);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        .color-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+        }
+
+        .color-choice {
+            background-color: var(--bg-card);
+            border: 2px solid var(--border-color);
+            color: var(--text-primary);
+            padding: 13px 10px;
+            border-radius: 8px;
+            font-size: 14.5px;
+            font-weight: 700;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 7px;
+            transition: all 0.15s;
+        }
+
+        .color-choice:hover {
+            background-color: var(--bg-hover);
+        }
+
+        .color-choice.active {
+            border-color: var(--green-primary);
+            background-color: #2b3324;
+        }
+
+        .btn-play-big {
+            width: 100%;
+            background-color: var(--green-primary);
+            color: #ffffff;
+            border: none;
+            padding: 19px;
+            font-size: 21px;
+            font-weight: 800;
+            border-radius: 9px;
+            cursor: pointer;
+            box-shadow: 0 5px 0 var(--green-shadow);
+            transition: all 0.12s;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+        }
+
+        .btn-play-big:hover {
+            background-color: var(--green-hover);
+        }
+
+        .btn-play-big:active {
+            transform: translateY(3px);
+            box-shadow: 0 2px 0 var(--green-shadow);
+        }
+
+        @media (max-width: 1120px) {
+            .main-area {
+                flex-direction: column-reverse;
+                align-items: stretch;
+            }
+            .right-panel, .center-stack {
+                width: 100%;
+                min-height: auto;
+            }
+            .history-column {
+                height: 420px;
+            }
+        }
+
+        @media (max-width: 760px) {
+            body {
+                flex-direction: column;
+            }
+            .sidebar {
+                width: 100%;
+                height: auto;
+                position: static;
+                flex-direction: row;
+                align-items: center;
+                padding: 10px 16px;
+            }
+            .logo {
+                padding: 0;
+            }
+            .nav-menu {
+                display: none;
+            }
+            .sidebar-bottom {
+                flex-direction: row;
+                border: none;
+                padding: 0;
+            }
+            .table-head, .match-card {
+                grid-template-columns: 1.4fr 0.9fr 0.9fr;
+            }
+            .col-ml {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <aside class="sidebar">
+        <div>
+            <a href="menu.html" class="logo">
+                <div class="logo-pawn">♞</div>
+                Chess<span>Core</span>
+            </a>
+
+            <nav class="nav-menu">
+                <button type="button" class="nav-item active">
+                    <span class="nav-icon">♟</span>
+                    <span>Игровой зал</span>
+                </button>
+                <button type="button" class="nav-item" onclick="document.getElementById('history-scroll').scrollTo({top: 0, behavior: 'smooth'})">
+                    <span class="nav-icon">📜</span>
+                    <span>Архив партий</span>
+                </button>
+            </nav>
+        </div>
+
+        <div class="sidebar-bottom">
+            <div class="user-box">
+                <div class="user-avatar" id="side-avatar">U</div>
+                <div class="user-meta">
+                    <strong id="side-username">Игрок</strong>
+                    <span id="side-rating">★ 1000</span>
+                </div>
+            </div>
+            <button type="button" class="btn-logout" onclick="logout()">Выйти</button>
+        </div>
+    </aside>
+
+    <main class="main-area">
+        <!-- ЦЕНТР: ПЛАШКА СТАТИСТИКИ СВЕРХУ + БОЛЬШАЯ ИСТОРИЯ ПАРТИЙ СНИЗУ -->
+        <div class="center-stack">
+            <section class="stats-banner">
+                <div class="q-stat">
+                    <strong id="stat-rating" style="color: var(--gold);">1000</strong>
+                    <small>Рейтинг</small>
+                </div>
+                <div class="q-stat">
+                    <strong id="stat-games">0</strong>
+                    <small>Партий</small>
+                </div>
+                <div class="q-stat">
+                    <strong id="stat-wins" style="color: var(--green-hover);">0</strong>
+                    <small>Побед</small>
+                </div>
+            </section>
+
+            <section class="history-column">
+                <div class="history-header">
+                    <div class="history-title-group">
+                        <h1>История партий</h1>
+                        <span class="games-badge" id="total-badge">0 игр</span>
+                    </div>
+
+                    <div class="filter-pills">
+                        <button type="button" class="filter-pill active" onclick="filterGames('all', this)">Все</button>
+                        <button type="button" class="filter-pill" onclick="filterGames('win', this)">Победы</button>
+                        <button type="button" class="filter-pill" onclick="filterGames('loss', this)">Поражения</button>
+                        <button type="button" class="filter-pill" onclick="filterGames('draw', this)">Ничьи</button>
+                    </div>
+                </div>
+
+                <div class="table-head">
+                    <div>Игроки</div>
+                    <div>Результат</div>
+                    <div class="col-ml">Античит</div>
+                    <div>Дата (МСК)</div>
+                </div>
+
+                <div class="history-scroll" id="history-scroll">
+                    <div class="empty-state">
+                        <div class="empty-icon">♟</div>
+                        <h3>Загрузка истории партий...</h3>
+                        <p>Подключаемся к базе данных игрока</p>
+                    </div>
+                </div>
+            </section>
+        </div>
+
+        <!-- ПРАВАЯ ПАНЕЛЬ: ЗАПУСК НОВОЙ ПАРТИИ -->
+        <section class="right-panel">
+            <div class="panel-header">
+                <h2>Новая игра</h2>
+                <span>UCI / FEN</span>
+            </div>
+
+            <div class="panel-content">
+                <div class="play-option-list">
+                    <div class="play-option selected" data-mode="pvp" onclick="selectMode(this)">
+                        <div class="option-icon">⚡</div>
+                        <div class="option-text">
+                            <strong>Играть онлайн</strong>
+                            <span>Рейтинговая партия против случайного соперника</span>
+                        </div>
+                    </div>
+
+                    <div class="play-option" data-mode="friend" onclick="selectMode(this)">
+                        <div class="option-icon">🤝</div>
+                        <div class="option-text">
+                            <strong>Играть с другом</strong>
+                            <span>Приватная партия по сети по приглашению</span>
+                        </div>
+                    </div>
+
+                    <div class="play-option" data-mode="local" onclick="selectMode(this)">
+                        <div class="option-icon">👥</div>
+                        <div class="option-text">
+                            <strong>Два игрока</strong>
+                            <span>Партия вдвоём на одном экране</span>
+                        </div>
+                    </div>
+
+                    <div class="play-option" data-mode="bot" onclick="selectMode(this)">
+                        <div class="option-icon">🤖</div>
+                        <div class="option-text">
+                            <strong>Игра с ботом</strong>
+                            <span>Тренировка против компьютерного соперника</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="panel-bottom-controls">
+                    <div>
+                        <span class="color-row-label">Играть за</span>
+                        <div class="color-grid">
+                            <button type="button" class="color-choice active" data-color="white" onclick="selectColor(this)">♔ Белые</button>
+                            <button type="button" class="color-choice" data-color="random" onclick="selectColor(this)">🎲 Случ.</button>
+                            <button type="button" class="color-choice" data-color="black" onclick="selectColor(this)">♚ Чёрные</button>
+                        </div>
+                    </div>
+
+                    <button type="button" class="btn-play-big" onclick="startGame()">Играть</button>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        const API_URL = "http://127.0.0.1:8000";
+
+        const userId = localStorage.getItem("user_id");
+        const username = localStorage.getItem("username");
+
+        if (!userId || !username) {
+            window.location.href = "login.html";
+        }
+
+        let selectedMode = "pvp";
+        let selectedColor = "white";
+        let allGames = [];
+
+        function initUI() {
+            document.getElementById("side-avatar").textContent = username.charAt(0).toUpperCase();
+            document.getElementById("side-username").textContent = username;
+        }
+
+        async function loadUserStats() {
+            try {
+                const res = await fetch(`${API_URL}/user/${userId}`);
+                if (!res.ok) throw new Error("Endpoint not ready");
+
+                const data = await res.json();
+                const rating = data.rating ?? 1000;
+
+                document.getElementById("side-rating").textContent = `★ ${rating}`;
+                document.getElementById("stat-rating").textContent = rating;
+
+                allGames = data.games || [];
+                updateCounters(allGames);
+                renderGames(allGames);
+            } catch (err) {
+                allGames = [];
+                updateCounters([]);
+                renderGames([]);
+            }
+        }
+
+        function updateCounters(games) {
+            const wins = games.filter(g => g.result === "win").length;
+            document.getElementById("stat-games").textContent = games.length;
+            document.getElementById("stat-wins").textContent = wins;
+            document.getElementById("total-badge").textContent = `${games.length} игр`;
+        }
+
+        function renderGames(games) {
+            const container = document.getElementById("history-scroll");
+
+            if (!games.length) {
+                container.innerHTML = `
+                    <div class="empty-state">
+                        <div class="empty-icon">♟</div>
+                        <h3>Партий пока нет</h3>
+                        <p>Выберите режим справа и нажмите «Играть», чтобы сыграть первую партию.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = games.map(g => {
+                const isWin = g.result === "win";
+                const isLoss = g.result === "loss";
+                const resClass = isWin ? "res-win" : (isLoss ? "res-loss" : "res-draw");
+                const resText = isWin ? "Победа" : (isLoss ? "Поражение" : "Ничья");
+
+                const whiteName = g.white_username || (String(g.white_player_id) === String(userId) ? username : `Игрок #${g.white_player_id || "?"}`);
+                const blackName = g.black_username || (String(g.black_player_id) === String(userId) ? username : `Игрок #${g.black_player_id || "?"}`);
+
+                const mlBadge = g.is_cheating
+                    ? `<span class="ml-status ml-flag">⚠ Подозрение</span>`
+                    : `<span class="ml-status ml-clean">✓ Чисто</span>`;
+
+                return `
+                    <div class="match-card">
+                        <div class="match-players">
+                            <div class="player-line">
+                                <span class="piece-dot white"></span>
+                                <span>${whiteName}</span>
+                            </div>
+                            <div class="player-line">
+                                <span class="piece-dot black"></span>
+                                <span>${blackName}</span>
+                            </div>
+                        </div>
+                        <div>
+                            <span class="res-badge ${resClass}">${resText}</span>
+                        </div>
+                        <div class="col-ml">${mlBadge}</div>
+                        <div class="match-date">${g.created_at || "МСК"}</div>
+                    </div>
+                `;
+            }).join("");
+        }
+
+        function filterGames(filterType, btn) {
+            document.querySelectorAll(".filter-pill").forEach(el => el.classList.remove("active"));
+            btn.classList.add("active");
+
+            if (filterType === "all") {
+                renderGames(allGames);
+            } else {
+                renderGames(allGames.filter(g => g.result === filterType));
+            }
+        }
+
+        function selectMode(card) {
+            document.querySelectorAll(".play-option").forEach(el => el.classList.remove("selected"));
+            card.classList.add("selected");
+            selectedMode = card.dataset.mode;
+        }
+
+        function selectColor(btn) {
+            document.querySelectorAll(".color-choice").forEach(el => el.classList.remove("active"));
+            btn.classList.add("active");
+            selectedColor = btn.dataset.color;
+        }
+
+        function startGame() {
+            const finalColor = selectedColor === "random"
+                ? (Math.random() < 0.5 ? "white" : "black")
+                : selectedColor;
+
+            localStorage.setItem("game_mode", selectedMode);
+            localStorage.setItem("player_color", finalColor);
+            window.location.href = "game.html";
+        }
+
+        function logout() {
+            localStorage.removeItem("user_id");
+            localStorage.removeItem("username");
+            window.location.href = "login.html";
+        }
+
+        initUI();
+        loadUserStats();
+    </script>
+</body>
+</html>
