@@ -7,9 +7,11 @@
 
 from sqlalchemy.orm import declarative_base
 from sqlalchemy import Column, Integer, String, DateTime, Boolean
-from datetime import datetime
+from datetime import datetime, timezone, timedelta
 
 Base = declarative_base()
+MSK = timezone(timedelta(hours=3))
+
 
 class User(Base):
     __tablename__ = "users"
@@ -27,5 +29,6 @@ class Game(Base):
     result = Column(String)
     game_moves = Column(String)
     is_cheating = Column(Boolean)
-    created_at = Column(DateTime, default=datetime.utcnow)
+    created_at = Column(DateTime, default=lambda: datetime.now(MSK))
+    
 
