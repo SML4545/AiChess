@@ -18,11 +18,13 @@
 
 
 ## Шаблон .env:
+```bash
 host=localhost
 port=5432
 dbname=имя_вашей_базы
 username=postgres
 password=ваш_пароль_от_базы
+```
 
 # Шаблон settings.json
 ```bash
